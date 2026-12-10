@@ -1,10 +1,14 @@
 package com.regularluigi.levels;
 
+import com.regularluigi.pickups.Pickup;
+import com.regularluigi.pickups.PickupType;
+
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.regularluigi.entities.*;
+import com.regularluigi.entities.Enemy;
+import com.regularluigi.entities.EnemyType;
 import static com.regularluigi.GameRules.*;
 
 /** Stage geometry and a factory for fresh level state. */

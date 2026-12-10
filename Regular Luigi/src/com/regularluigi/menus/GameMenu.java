@@ -1,4 +1,6 @@
-package com.regularluigi.screen;
+package com.regularluigi.menus;
+
+import com.regularluigi.rendering.TrailArtwork;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -10,7 +12,7 @@ import static com.regularluigi.GameRules.VIEW_HEIGHT;
 import static com.regularluigi.GameRules.VIEW_WIDTH;
 
 /** Draws and hit-tests the title screen and the menus shown between game updates. */
-final class GameMenu {
+public final class GameMenu {
     public enum Choice {
         PLAY("Play"), RESUME("Resume"), RETRY("Retry stage"), CONTINUE("Next stage"),
         REPLAY("Play again"), MAIN_MENU("Main menu");

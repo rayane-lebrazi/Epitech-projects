@@ -1,4 +1,4 @@
-package com.regularluigi.entities;
+package com.regularluigi.pickups;
 
 public final class Pickup {
     private final int x, y;

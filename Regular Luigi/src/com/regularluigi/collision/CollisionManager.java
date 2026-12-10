@@ -1,4 +1,4 @@
-package com.regularluigi.managers;
+package com.regularluigi.collision;
 
 import com.regularluigi.levels.Platform;
 import java.util.List;

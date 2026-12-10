@@ -1,6 +1,6 @@
-package com.regularluigi.screen;
+package com.regularluigi.rendering;
 
-import com.regularluigi.entities.*;
+import com.regularluigi.pickups.PickupType;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;

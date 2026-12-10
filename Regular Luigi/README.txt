@@ -25,11 +25,33 @@ Retrying a stage restores all three hearts and resets that stage.
 
 Source code starts at src/com/regularluigi/RegularLuigi.java.
 
-Java package layout:
-  screen: GameScreen, enemy sprites and pickup artwork
-  entities: Player, Enemy, Flyer, Chaser, Pickup and type enums
-  managers: platform collision and stage score
-  levels: stage definitions and geometry
+Java source folders (under src/com/regularluigi)
+
+  movement   PlayerMovement handles walking, jumps, dive, knockback, and boosts.
+             EnemyMovement handles patrol bounds and pursuit.
+  input      GameInput handles keyboard and mouse controls.
+  collision  CollisionManager finds platform landings.
+  combat     CombatResolver handles stomps and enemy contact.
+  entities   Player owns health and power-ups. Enemy and its subclasses define
+             enemy types and movement behavior.
+  pickups    Pickup and PickupType describe gems, hearts, and power-ups.
+  progress   Score tracks gems and the defeated-enemy requirement.
+  levels     Stage and Platform describe the five maps.
+  rendering  WorldRenderer draws the HUD, terrain, and characters.
+             TrailArtwork, EnemySprites, and ResourcePack supply the artwork.
+  menus      GameMenu draws and handles title, pause, defeat, and victory menus.
+  screen     GameScreen runs the update loop, coordinates the other packages,
+             and holds the built-in gameplay checks.
+  window     Fullscreen restores and switches window modes.
+
+Source pointers for the defense (current file and line)
+  Abstraction        entities/Enemy.java:8 and :46
+  Inheritance        entities/GroundEnemy.java:4, Flyer.java:6, Chaser.java:6
+  Polymorphism       screen/GameScreen.java:96, entities/Enemy.java:41 and :43
+  Encapsulation      entities/Enemy.java:12 and :35, pickups/Pickup.java:14
+  Fullscreen         window/Fullscreen.java:20 and :36, screen/GameScreen.java:133
+  Player jump physics movement/PlayerMovement.java:44 and :84
+  HUD rendering      rendering/WorldRenderer.java:130
 
 To compile the source in PowerShell with a JDK, from this folder:
   $files = Get-ChildItem src -Recurse -Filter *.java | ForEach-Object FullName
@@ -58,7 +80,6 @@ OOP in the game
 - Encapsulation: Player and Enemy keep changing state private. Pickup prevents duplicate
   collection. Stage exposes read-only lists, immutable platforms and a copy of the exit.
 
-Review copy: the runnable JAR provides the resources. The original game
-keeps its selected PNG sources and downloaded packs.
+F11: toggle fullscreen. Esc: return to the window.
 
-F11 toggles fullscreen. Esc returns to windowed mode.
+This repository uses the runnable JAR for its artwork when recompiling.

@@ -1,4 +1,4 @@
-package com.regularluigi.screen;
+package com.regularluigi.rendering;
 
 import com.regularluigi.entities.*;
 import java.awt.*;

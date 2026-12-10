@@ -1,4 +1,4 @@
-package com.regularluigi.managers;
+package com.regularluigi.progress;
 
 /** Tracks the two objectives that unlock the exit for a stage. */
 public final class Score {

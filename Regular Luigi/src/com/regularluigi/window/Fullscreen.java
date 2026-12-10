@@ -1,4 +1,4 @@
-package com.regularluigi;
+package com.regularluigi.window;
 
 import java.awt.Frame;
 import java.awt.Rectangle;
@@ -10,12 +10,12 @@ import javax.swing.JRootPane;
 import javax.swing.KeyStroke;
 
 /** Toggles a borderless window on the current monitor and restores the previous window. */
-final class Fullscreen {
+public final class Fullscreen {
     private final JFrame frame;
     private Rectangle windowedBounds;
     private int windowedState;
 
-    Fullscreen(JFrame frame) {
+    public Fullscreen(JFrame frame) {
         this.frame = frame;
         bind("F11", "toggle-fullscreen", this::toggle);
         bind("ESCAPE", "leave-fullscreen", () -> {

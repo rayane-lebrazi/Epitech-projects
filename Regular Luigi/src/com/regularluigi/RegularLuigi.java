@@ -1,5 +1,7 @@
 package com.regularluigi;
 
+import com.regularluigi.window.Fullscreen;
+
 import com.regularluigi.screen.GameScreen;
 import javax.swing.*;
 import java.awt.Dimension;

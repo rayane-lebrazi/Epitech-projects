@@ -1,4 +1,4 @@
-package com.regularluigi.screen;
+package com.regularluigi.rendering;
 
 import java.awt.Color;
 import java.awt.GradientPaint;
@@ -9,7 +9,7 @@ import static com.regularluigi.GameRules.VIEW_HEIGHT;
 import static com.regularluigi.GameRules.VIEW_WIDTH;
 
 /** Draws the green trail hero and the scenery behind the playable stage. */
-final class TrailArtwork {
+public final class TrailArtwork {
     private static final Color[][] SCENES = {
         palette(0x67BDDC, 0xD6EDD0, 0xFFF0A2, 0x86BCA0, 0x4F927C, 0x347B65, 0x287359),
         palette(0x34466C, 0x7D9DAD, 0xF9E5BB, 0x698A9B, 0x47667D, 0x3D6073, 0x2F5164),
@@ -80,7 +80,7 @@ final class TrailArtwork {
                 new int[]{base - height - 8, base - height / 2, base - height / 2}, 3);
     }
 
-    static void drawHero(Graphics2D graphics, int x, int y, int width, boolean facingRight) {
+    public static void drawHero(Graphics2D graphics, int x, int y, int width, boolean facingRight) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.translate(facingRight ? x : x + width, y);
         if (!facingRight) g.scale(-1, 1);

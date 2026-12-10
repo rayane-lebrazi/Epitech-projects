@@ -1,4 +1,4 @@
-package com.regularluigi.entities;
+package com.regularluigi.pickups;
 
 import java.awt.Color;
 
