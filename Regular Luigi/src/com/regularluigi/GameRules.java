@@ -3,8 +3,8 @@ package com.regularluigi;
 /** Dimensions shared by simulation and rendering. */
 public final class GameRules {
     private GameRules() {}
-    public static final int WIDTH = 960;
-    public static final int HEIGHT = 540;
+    public static final int VIEW_WIDTH = 960;
+    public static final int VIEW_HEIGHT = 540;
     public static final int PLAYER_W = 30;
     public static final int PLAYER_H = 38;
     public static final int ENEMY_W = 36;

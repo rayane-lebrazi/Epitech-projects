@@ -33,7 +33,7 @@ public final class Stage {
         this.width = width;
         exit = new Rectangle(width - 102, 385, 54, 70);
         for (int[] span : ground) {
-            platforms.add(new Platform(span[0], FLOOR, span[1] - span[0], HEIGHT - FLOOR));
+            platforms.add(new Platform(span[0], FLOOR, span[1] - span[0], VIEW_HEIGHT - FLOOR));
         }
         for (int[] ledge : ledges) {
             platforms.add(new Platform(ledge[0], ledge[1], ledge[2], 16));

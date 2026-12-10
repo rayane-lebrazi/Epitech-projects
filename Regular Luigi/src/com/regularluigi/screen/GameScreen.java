@@ -36,7 +36,7 @@ public final class GameScreen extends JPanel {
     private String deathReason;
 
     public GameScreen() {
-        setPreferredSize(new Dimension(WIDTH, HEIGHT));
+        setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
         setFocusable(true);
         bindMove("LEFT", true);
         bindMove("A", true);
@@ -175,17 +175,18 @@ public final class GameScreen extends JPanel {
     }
 
     private int cameraX() {
-        return (int) Math.max(0, Math.min(stage.width() - WIDTH, player.x() - WIDTH * 0.36));
+        return (int) Math.max(0, Math.min(stage.width() - VIEW_WIDTH, player.x() - VIEW_WIDTH * 0.36));
     }
 
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         Graphics2D g = (Graphics2D) graphics.create();
-        double scale = Math.min(getWidth() / (double) WIDTH, getHeight() / (double) HEIGHT);
+        double scale = Math.min(getWidth() / (double) VIEW_WIDTH, getHeight() / (double) VIEW_HEIGHT);
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, getWidth(), getHeight());
-        g.translate((getWidth() - WIDTH * scale) / 2, (getHeight() - HEIGHT * scale) / 2);
+        g.translate((getWidth() - VIEW_WIDTH * scale) / 2, (getHeight() - VIEW_HEIGHT * scale) / 2);
         g.scale(scale, scale);
+        g.clipRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         drawLandscape(g);
         int cameraX = cameraX();
@@ -201,8 +202,8 @@ public final class GameScreen extends JPanel {
     private void drawLandscape(Graphics2D g) {
         int[] skyColors = {0x886076, 0x496E86, 0x775B9A, 0x467666, 0x8D544C};
         Color lowSky = new Color(skyColors[stageIndex]);
-        g.setPaint(new GradientPaint(0, 0, new Color(0x172946), 0, HEIGHT, lowSky));
-        g.fillRect(0, 0, WIDTH, HEIGHT);
+        g.setPaint(new GradientPaint(0, 0, new Color(0x172946), 0, VIEW_HEIGHT, lowSky));
+        g.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         g.setColor(new Color(0xF5B277));
         g.fillOval(735, 87, 105, 105);
         g.setColor(new Color(0x4A4468));
@@ -212,12 +213,12 @@ public final class GameScreen extends JPanel {
         g.fillPolygon(new int[]{0, 140, 265, 405, 555, 689, 817, 960, 960, 0},
                 new int[]{394, 305, 391, 260, 391, 310, 405, 301, 540, 540}, 10);
         g.setColor(new Color(0x202840));
-        g.fillRect(0, 505, WIDTH, 35);
+        g.fillRect(0, 505, VIEW_WIDTH, 35);
     }
 
     private void drawLevel(Graphics2D g, int cameraX) {
         for (Platform p : stage.platforms()) {
-            if (p.right() < cameraX || p.x() > cameraX + WIDTH) continue;
+            if (p.right() < cameraX || p.x() > cameraX + VIEW_WIDTH) continue;
             g.setColor(new Color(0x252F45));
             g.fillRoundRect(p.x(), p.y(), p.width(), p.height(), 10, 10);
             g.setColor(new Color(0x68AD99));
@@ -235,7 +236,7 @@ public final class GameScreen extends JPanel {
         g.drawRoundRect(exit.x + 3, exit.y + 3, exit.width - 6, exit.height - 6, 20, 20);
         g.fillOval(exit.x + 34, exit.y + 37, 6, 6);
         for (Pickup pickup : stage.pickups()) {
-            if (!pickup.isCollected() && pickup.x() >= cameraX - 15 && pickup.x() <= cameraX + WIDTH + 15) {
+            if (!pickup.isCollected() && pickup.x() >= cameraX - 15 && pickup.x() <= cameraX + VIEW_WIDTH + 15) {
                 drawPickup(g, pickup);
             }
         }
@@ -262,7 +263,7 @@ public final class GameScreen extends JPanel {
 
     private void drawCharacters(Graphics2D g, int cameraX) {
         for (Enemy enemy : stage.enemies()) {
-            if (enemy.hits() == 0 || enemy.x() + ENEMY_W < cameraX || enemy.x() > cameraX + WIDTH) continue;
+            if (enemy.hits() == 0 || enemy.x() + ENEMY_W < cameraX || enemy.x() > cameraX + VIEW_WIDTH) continue;
             int enemyLeft = (int) enemy.x();
             int top = (int) enemy.top();
             if (enemy.type() == EnemyType.FLYER) {
@@ -308,7 +309,7 @@ public final class GameScreen extends JPanel {
 
     private void drawHud(Graphics2D g) {
         g.setColor(new Color(0x162439));
-        g.fillRoundRect(20, 17, WIDTH - 40, 65, 19, 19);
+        g.fillRoundRect(20, 17, VIEW_WIDTH - 40, 65, 19, 19);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
         g.setColor(new Color(0xFFF1D7));
         g.drawString("Regular Luigi", 39, 45);
@@ -348,7 +349,7 @@ public final class GameScreen extends JPanel {
 
     private void drawEnd(Graphics2D g) {
         g.setColor(new Color(13, 19, 34, 185));
-        g.fillRect(0, 0, WIDTH, HEIGHT);
+        g.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         g.setColor(new Color(0x202F48));
         g.fillRoundRect(278, 185, 404, 169, 25, 25);
         g.setColor(new Color(0xFFF1D7));
@@ -363,7 +364,7 @@ public final class GameScreen extends JPanel {
     }
 
     private static void center(Graphics2D g, String text, int baseline) {
-        g.drawString(text, (WIDTH - g.getFontMetrics().stringWidth(text)) / 2, baseline);
+        g.drawString(text, (VIEW_WIDTH - g.getFontMetrics().stringWidth(text)) / 2, baseline);
     }
 
     private static void check(boolean passed, String test) {
@@ -451,7 +452,7 @@ public final class GameScreen extends JPanel {
         check(enemy.hits() == 0 && game.player.verticalSpeed() < 0 && game.state == State.PLAYING, "stomp");
         int enemies = 0;
         for (int index = 0; index < STAGE_COUNT; index++) {
-            check(game.stageIndex == index && game.stage.width() > WIDTH * 2, "stage order and length");
+            check(game.stageIndex == index && game.stage.width() > VIEW_WIDTH * 2, "stage order and length");
             enemies += game.stage.enemies().size();
             game.player.place(game.stage.exit().x, FLOOR - PLAYER_H, 0);
             game.tick();
@@ -514,13 +515,31 @@ public final class GameScreen extends JPanel {
         game.player.place(game.stage.enemies().get(0).x(), game.player.y(), game.player.verticalSpeed());
         game.tick();
         check(game.player.hearts() == 0 && game.state == State.DEAD, "final hit");
-        game.setSize(WIDTH, HEIGHT);
-        BufferedImage frame = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
-        Graphics2D graphics = frame.createGraphics();
-        game.paint(graphics);
-        graphics.dispose();
-        check(frame.getRGB(0, 0) != frame.getRGB(WIDTH / 2, HEIGHT / 2), "frame renders");
+        GameScreen screen = new GameScreen();
+        check(screen.getPreferredSize().equals(new Dimension(960, 540)), "preferred viewport size");
+        BufferedImage normal = screen.renderTestFrame(960, 540);
+        check(normal.getRGB(30, 30) == 0xFF162439, "HUD paints in the game area");
+        check(normal.getRGB(72, 441) == 0xFF79DDC6, "player paints at the spawn position");
+        check(normal.getRGB(30, 480) == 0xFF252F45, "ground paints below the player");
+        check(normal.getRGB(940, 100) != Color.BLACK.getRGB(), "scenery reaches the right edge");
+
+        BufferedImage wide = screen.renderTestFrame(1200, 540);
+        check(wide.getRGB(102, 480) == Color.BLACK.getRGB()
+                && wide.getRGB(1100, 480) == Color.BLACK.getRGB(), "scenery stays inside the letterbox");
+        check(wide.getRGB(192, 441) == normal.getRGB(72, 441), "wider viewport centers the game");
         System.out.println("Regular Luigi gameplay tests passed.");
+    }
+
+    private BufferedImage renderTestFrame(int width, int height) {
+        setSize(width, height);
+        BufferedImage frame = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = frame.createGraphics();
+        try {
+            paint(graphics);
+        } finally {
+            graphics.dispose();
+        }
+        return frame;
     }
 
     private double jumpHeight(int heldTicks) {

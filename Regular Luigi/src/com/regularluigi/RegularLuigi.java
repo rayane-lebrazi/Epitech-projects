@@ -28,8 +28,8 @@ public final class RegularLuigi {
             Insets border = frame.getInsets();
             frame.setMinimumSize(new Dimension(480 + border.left + border.right,
                     270 + border.top + border.bottom));
-            frame.setSize(GameRules.WIDTH + border.left + border.right,
-                    GameRules.HEIGHT + border.top + border.bottom);
+            frame.setSize(GameRules.VIEW_WIDTH + border.left + border.right,
+                    GameRules.VIEW_HEIGHT + border.top + border.bottom);
             frame.setLocationRelativeTo(null);
             new Fullscreen(frame);
             frame.addWindowFocusListener(new java.awt.event.WindowAdapter() {
