@@ -188,8 +188,8 @@ public final class GameScreen extends JPanel {
         g.scale(scale, scale);
         g.clipRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        drawLandscape(g);
         int cameraX = cameraX();
+        TrailArtwork.drawBackdrop(g, stageIndex, cameraX);
         g.translate(-cameraX, 0);
         drawLevel(g, cameraX);
         drawCharacters(g, cameraX);
@@ -199,31 +199,14 @@ public final class GameScreen extends JPanel {
         g.dispose();
     }
 
-    private void drawLandscape(Graphics2D g) {
-        int[] skyColors = {0x886076, 0x496E86, 0x775B9A, 0x467666, 0x8D544C};
-        Color lowSky = new Color(skyColors[stageIndex]);
-        g.setPaint(new GradientPaint(0, 0, new Color(0x172946), 0, VIEW_HEIGHT, lowSky));
-        g.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-        g.setColor(new Color(0xF5B277));
-        g.fillOval(735, 87, 105, 105);
-        g.setColor(new Color(0x4A4468));
-        g.fillPolygon(new int[]{0, 116, 203, 359, 491, 599, 752, 960, 960, 0},
-                new int[]{315, 184, 270, 162, 301, 212, 329, 196, 540, 540}, 10);
-        g.setColor(new Color(0x323954));
-        g.fillPolygon(new int[]{0, 140, 265, 405, 555, 689, 817, 960, 960, 0},
-                new int[]{394, 305, 391, 260, 391, 310, 405, 301, 540, 540}, 10);
-        g.setColor(new Color(0x202840));
-        g.fillRect(0, 505, VIEW_WIDTH, 35);
-    }
-
     private void drawLevel(Graphics2D g, int cameraX) {
         for (Platform p : stage.platforms()) {
             if (p.right() < cameraX || p.x() > cameraX + VIEW_WIDTH) continue;
-            g.setColor(new Color(0x252F45));
+            g.setColor(new Color(0x5F4635));
             g.fillRoundRect(p.x(), p.y(), p.width(), p.height(), 10, 10);
-            g.setColor(new Color(0x68AD99));
+            g.setColor(new Color(0x69BE60));
             g.fillRoundRect(p.x(), p.y(), p.width(), 6, 6, 6);
-            g.setColor(new Color(0x3A485F));
+            g.setColor(new Color(0x866444));
             for (int i = p.x() + 12; i + 11 < p.right(); i += 31) {
                 g.fillRect(i, p.y() + 10, 11, 2);
             }
@@ -298,23 +281,17 @@ public final class GameScreen extends JPanel {
             g.setColor(new Color(0x87C9FF));
             g.drawOval(px - 6, py - 4, PLAYER_W + 12, PLAYER_H + 8);
         }
-        g.setColor(new Color(0x79DDC6));
-        g.fillRoundRect(px, py, PLAYER_W, PLAYER_H, 12, 12);
-        g.setColor(new Color(0x253449));
-        g.fillRoundRect(px + 4, py + 8, 22, 12, 7, 7);
-        g.fillRoundRect(px + 2, py + 32, 26, 6, 5, 5);
-        g.setColor(new Color(0xFFF0BC));
-        g.fillOval(px + (player.facesRight() ? 18 : 8), py + 11, 5, 5);
+        TrailArtwork.drawHero(g, px, py, PLAYER_W, player.facesRight());
     }
 
     private void drawHud(Graphics2D g) {
-        g.setColor(new Color(0x162439));
+        g.setColor(new Color(0x132F2D));
         g.fillRoundRect(20, 17, VIEW_WIDTH - 40, 65, 19, 19);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
         g.setColor(new Color(0xFFF1D7));
         g.drawString("Regular Luigi", 39, 45);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
-        g.setColor(new Color(0xB7CBDD));
+        g.setColor(new Color(0xBDE2CF));
         g.drawString("Stage " + (stageIndex + 1) + " / " + STAGE_COUNT + "    " + stage.name(), 40, 67);
         for (int i = 0; i < MAX_HEARTS; i++) {
             drawHeart(g, 287 + 30 * i, 37, i < player.hearts());
@@ -328,12 +305,14 @@ public final class GameScreen extends JPanel {
         g.drawString("Dash " + ((player.speedTicks() + 61) / 62) + "s   Air " + player.airJumps(), 659, 49);
         if (!score.defeatedEnemy()) g.drawString("Stomp one", 795, 49);
         g.drawString("R to retry", 857, 49);
-        g.setColor(new Color(0x435271));
+        g.setColor(new Color(0x36554C));
         g.fillRoundRect(287, 63, 635, 5, 5, 5);
-        g.setColor(new Color(0x79DDC6));
+        g.setColor(new Color(0x81CF72));
         g.fillRoundRect(287, 63, (int) (635 * player.x() / (stage.width() - PLAYER_W)), 5, 5, 5);
         if (player.x() < 120) {
-            g.setColor(new Color(0xDDE7F1));
+            g.setColor(new Color(0x132F2D));
+            g.fillRoundRect(29, 90, 626, 25, 12, 12);
+            g.setColor(new Color(0xF2F9E9));
             g.drawString("Tap or hold Space / Up to jump  |  Down / S to dive  |  Collect all gems and stomp an enemy", 40, 107);
         }
     }
@@ -348,9 +327,9 @@ public final class GameScreen extends JPanel {
     }
 
     private void drawEnd(Graphics2D g) {
-        g.setColor(new Color(13, 19, 34, 185));
+        g.setColor(new Color(12, 30, 25, 185));
         g.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-        g.setColor(new Color(0x202F48));
+        g.setColor(new Color(0x193C32));
         g.fillRoundRect(278, 185, 404, 169, 25, 25);
         g.setColor(new Color(0xFFF1D7));
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 32));
@@ -518,15 +497,15 @@ public final class GameScreen extends JPanel {
         GameScreen screen = new GameScreen();
         check(screen.getPreferredSize().equals(new Dimension(960, 540)), "preferred viewport size");
         BufferedImage normal = screen.renderTestFrame(960, 540);
-        check(normal.getRGB(30, 30) == 0xFF162439, "HUD paints in the game area");
-        check(normal.getRGB(72, 441) == 0xFF79DDC6, "player paints at the spawn position");
-        check(normal.getRGB(30, 480) == 0xFF252F45, "ground paints below the player");
+        check(normal.getRGB(30, 30) == 0xFF132F2D, "HUD paints in the game area");
+        check(normal.getRGB(77, 424) == 0xFF53B94F, "green cap paints at the spawn position");
+        check(normal.getRGB(30, 480) == 0xFF5F4635, "ground paints below the player");
         check(normal.getRGB(940, 100) != Color.BLACK.getRGB(), "scenery reaches the right edge");
 
         BufferedImage wide = screen.renderTestFrame(1200, 540);
         check(wide.getRGB(102, 480) == Color.BLACK.getRGB()
                 && wide.getRGB(1100, 480) == Color.BLACK.getRGB(), "scenery stays inside the letterbox");
-        check(wide.getRGB(192, 441) == normal.getRGB(72, 441), "wider viewport centers the game");
+        check(wide.getRGB(197, 424) == normal.getRGB(77, 424), "wider viewport centers the game");
         System.out.println("Regular Luigi gameplay tests passed.");
     }
 
