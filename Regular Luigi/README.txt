@@ -4,6 +4,10 @@ Double-click Play Regular Luigi.bat on Windows.
 From a terminal in this folder, run java -jar "Regular Luigi.jar".
 Requires Java 8 or newer. No external libraries are needed.
 
+Main menu: Enter or click Play
+Menu navigation: Up/Down and Enter, or click a button
+P: pause or resume during a run
+
 A / D or Left / Right: move
 Space or Up: tap for a short jump or hold for a higher jump
 Down or S: fast-fall while airborne

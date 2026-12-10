@@ -15,7 +15,7 @@ import static com.regularluigi.levels.Stage.STAGE_COUNT;
 
 /** Swing screen that coordinates input, level progress, simulation, and drawing. */
 public final class GameScreen extends JPanel {
-    private enum State { PLAYING, DEAD, BETWEEN_STAGES, WON }
+    private enum State { PLAYING, DEAD, BETWEEN_STAGES, WON, MENU, PAUSED }
 
     public void start() { timer.start(); }
 
@@ -46,9 +46,9 @@ public final class GameScreen extends JPanel {
         bindJump("UP");
         bindDown("DOWN");
         bindDown("S");
-        bind("pressed R", this::restartStage);
-        bind("pressed ENTER", this::advanceStage);
-        reset();
+        bind("pressed R", this::retryShortcut);
+        bind("pressed ENTER", this::confirmMenu);
+        prepareMenus();
     }
 
     private void bindMove(String key, boolean isLeft) {
@@ -84,7 +84,7 @@ public final class GameScreen extends JPanel {
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(stroke), stroke);
         getActionMap().put(stroke, new AbstractAction() {
             @Override public void actionPerformed(ActionEvent event) {
-                task.run();
+                if (!handleMenuArrow(stroke)) task.run();
             }
         });
     }
@@ -109,9 +109,9 @@ public final class GameScreen extends JPanel {
         stage = Stage.create(stageIndex);
         player = new Player(startingHearts);
         score = new Score();
-        clearInput();
-        state = State.PLAYING;
         deathReason = "";
+        changeState(State.PLAYING);
+
     }
 
     /** Advances one fixed simulation tick and resolves contacts. */
@@ -150,7 +150,7 @@ public final class GameScreen extends JPanel {
             }
         }
         if (exitReady() && player.bounds().intersects(stage.exit())) {
-            state = stageIndex == STAGE_COUNT - 1 ? State.WON : State.BETWEEN_STAGES;
+            changeState(stageIndex == STAGE_COUNT - 1 ? State.WON : State.BETWEEN_STAGES);
         }
     }
 
@@ -160,8 +160,8 @@ public final class GameScreen extends JPanel {
     }
 
     private void die(String reason) {
-        state = State.DEAD;
         deathReason = reason;
+        changeState(State.DEAD);
     }
 
     private void collect(Pickup pickup) {
@@ -188,14 +188,19 @@ public final class GameScreen extends JPanel {
         g.scale(scale, scale);
         g.clipRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        int cameraX = cameraX();
-        TrailArtwork.drawBackdrop(g, stageIndex, cameraX);
-        g.translate(-cameraX, 0);
-        drawLevel(g, cameraX);
-        drawCharacters(g, cameraX);
-        g.translate(cameraX, 0);
-        drawHud(g);
-        if (state != State.PLAYING) drawEnd(g);
+        GameMenu.Page page = menuPage();
+        if (page == GameMenu.Page.TITLE) {
+            TrailArtwork.drawBackdrop(g, 0, 0);
+        } else {
+            int cameraX = cameraX();
+            TrailArtwork.drawBackdrop(g, stageIndex, cameraX);
+            g.translate(-cameraX, 0);
+            drawLevel(g, cameraX);
+            drawCharacters(g, cameraX);
+            g.translate(cameraX, 0);
+            drawHud(g);
+        }
+        if (page != null) menu.draw(g, page, menuDetail(page), menuStats(page));
         g.dispose();
     }
 
@@ -304,7 +309,7 @@ public final class GameScreen extends JPanel {
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
         g.drawString("Dash " + ((player.speedTicks() + 61) / 62) + "s   Air " + player.airJumps(), 659, 49);
         if (!score.defeatedEnemy()) g.drawString("Stomp one", 795, 49);
-        g.drawString("R to retry", 857, 49);
+        g.drawString("P to pause", 857, 49);
         g.setColor(new Color(0x36554C));
         g.fillRoundRect(287, 63, 635, 5, 5, 5);
         g.setColor(new Color(0x81CF72));
@@ -326,24 +331,112 @@ public final class GameScreen extends JPanel {
                 new int[]{y + 8, y + 8, y + 19}, 3);
     }
 
-    private void drawEnd(Graphics2D g) {
-        g.setColor(new Color(12, 30, 25, 185));
-        g.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-        g.setColor(new Color(0x193C32));
-        g.fillRoundRect(278, 185, 404, 169, 25, 25);
-        g.setColor(new Color(0xFFF1D7));
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 32));
-        String title = state == State.DEAD ? "Game over"
-                : state == State.WON ? "Trail cleared!" : "Stage cleared!";
-        center(g, title, 240);
-        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 17));
-        center(g, state == State.DEAD ? deathReason : "Gems collected this stage  " + score.gems(), 274);
-        center(g, state == State.BETWEEN_STAGES ? "Press Enter for the next stage"
-                : state == State.WON ? "Press R to start a new run" : "Press R to retry this stage", 316);
+    private final GameMenu menu = new GameMenu();
+
+    private void prepareMenus() {
+        bind("released P", this::togglePause);
+        java.awt.event.MouseAdapter mouse = new java.awt.event.MouseAdapter() {
+            @Override public void mouseMoved(java.awt.event.MouseEvent e) {
+                menuPointer(e.getX(), e.getY());
+            }
+
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    GameMenu.Choice choice = menuPointer(e.getX(), e.getY());
+                    if (choice != null) runChoice(choice);
+                }
+            }
+        };
+        addMouseListener(mouse);
+        addMouseMotionListener(mouse);
+        reset();
+        changeState(State.MENU);
     }
 
-    private static void center(Graphics2D g, String text, int baseline) {
-        g.drawString(text, (VIEW_WIDTH - g.getFontMetrics().stringWidth(text)) / 2, baseline);
+    private void changeState(State next) {
+        state = next;
+        clearInput();
+        menu.reset();
+        repaint();
+    }
+
+    private GameMenu.Page menuPage() {
+        switch (state) {
+            case MENU: return GameMenu.Page.TITLE;
+            case PAUSED: return GameMenu.Page.PAUSE;
+            case DEAD: return GameMenu.Page.DEFEAT;
+            case BETWEEN_STAGES: return GameMenu.Page.STAGE_CLEAR;
+            case WON: return GameMenu.Page.VICTORY;
+            default: return null;
+        }
+    }
+
+    private String menuDetail(GameMenu.Page page) {
+        switch (page) {
+            case PAUSE: return stage.name();
+            case DEFEAT: return deathReason;
+            case STAGE_CLEAR: return stage.name() + " complete.";
+            case VICTORY: return "All " + STAGE_COUNT + " stages complete.";
+            default: return "";
+        }
+    }
+
+    private String menuStats(GameMenu.Page page) {
+        if (page == GameMenu.Page.TITLE) return "";
+        if (page == GameMenu.Page.VICTORY) {
+            return "Hearts remaining  " + player.hearts() + " / " + MAX_HEARTS;
+        }
+        return "Stage " + (stageIndex + 1) + " / " + STAGE_COUNT + "     Gems  " + score.gems()
+                + " / " + stage.gemGoal() + "     Hearts  " + player.hearts() + " / " + MAX_HEARTS;
+    }
+
+    private void togglePause() {
+        if (state == State.PLAYING) changeState(State.PAUSED);
+        else if (state == State.PAUSED) changeState(State.PLAYING);
+    }
+
+    private void retryShortcut() {
+        if (state != State.MENU) restartStage();
+    }
+
+    private void confirmMenu() {
+        GameMenu.Page page = menuPage();
+        if (page != null) runChoice(menu.selected(page));
+    }
+
+    private boolean handleMenuArrow(String stroke) {
+        GameMenu.Page page = menuPage();
+        if (page == null) return false;
+        int direction;
+        if ("pressed UP".equals(stroke)) direction = -1;
+        else if ("pressed DOWN".equals(stroke)) direction = 1;
+        else return false;
+        menu.move(page, direction);
+        repaint();
+        return true;
+    }
+
+    private GameMenu.Choice menuPointer(int x, int y) {
+        GameMenu.Page page = menuPage();
+        if (page == null) return null;
+        double scale = Math.min(getWidth() / (double) VIEW_WIDTH, getHeight() / (double) VIEW_HEIGHT);
+        if (scale <= 0) return null;
+        double logicalX = (x - (getWidth() - VIEW_WIDTH * scale) / 2) / scale;
+        double logicalY = (y - (getHeight() - VIEW_HEIGHT * scale) / 2) / scale;
+        GameMenu.Choice choice = menu.selectAt(page, logicalX, logicalY);
+        if (choice != null) repaint();
+        return choice;
+    }
+
+    private void runChoice(GameMenu.Choice choice) {
+        switch (choice) {
+            case PLAY:
+            case REPLAY: reset(); break;
+            case RETRY: restartStage(); break;
+            case CONTINUE: advanceStage(); break;
+            case RESUME: changeState(State.PLAYING); break;
+            case MAIN_MENU: changeState(State.MENU); break;
+        }
     }
 
     private static void check(boolean passed, String test) {
@@ -495,6 +588,8 @@ public final class GameScreen extends JPanel {
         game.tick();
         check(game.player.hearts() == 0 && game.state == State.DEAD, "final hit");
         GameScreen screen = new GameScreen();
+        screen.verifyMenus();
+        screen.reset();
         check(screen.getPreferredSize().equals(new Dimension(960, 540)), "preferred viewport size");
         BufferedImage normal = screen.renderTestFrame(960, 540);
         check(normal.getRGB(30, 30) == 0xFF132F2D, "HUD paints in the game area");
@@ -507,6 +602,46 @@ public final class GameScreen extends JPanel {
                 && wide.getRGB(1100, 480) == Color.BLACK.getRGB(), "scenery stays inside the letterbox");
         check(wide.getRGB(197, 424) == normal.getRGB(77, 424), "wider viewport centers the game");
         System.out.println("Regular Luigi gameplay tests passed.");
+    }
+
+    private void verifyMenus() {
+        check(state == State.MENU, "starts on the title screen");
+        Player startingPlayer = player;
+        tick();
+        check(player == startingPlayer && state == State.MENU, "title screen waits to start");
+        int winWidth = VIEW_WIDTH + 240;
+        BufferedImage title = renderTestFrame(winWidth, VIEW_HEIGHT);
+        check(title.getRGB(220, 320) == 0xFFC9EE9C, "play button renders on the title screen");
+        check(menuPointer(100, 320) == null, "letterbox rejects the unscaled button coordinates");
+        dispatchEvent(new java.awt.event.MouseEvent(this, java.awt.event.MouseEvent.MOUSE_CLICKED,
+                0, 0, 220, 320, 1, false, java.awt.event.MouseEvent.BUTTON1));
+        check(state == State.PLAYING, "letterboxed mouse click starts the game");
+
+        double startX = player.x();
+        getActionMap().get("released P").actionPerformed(null);
+        check(state == State.PAUSED, "P pauses");
+        right = true;
+        tick();
+        check(player.x() == startX, "pause freezes player movement");
+        getActionMap().get("pressed ENTER").actionPerformed(null);
+        tick();
+        check(state == State.PLAYING && player.x() == startX, "resume clears held movement");
+
+        die("You fell into a pit.");
+        getActionMap().get("pressed DOWN").actionPerformed(null);
+        getActionMap().get("pressed ENTER").actionPerformed(null);
+        check(state == State.MENU, "keyboard can return from defeat to the main menu");
+        getActionMap().get("pressed ENTER").actionPerformed(null);
+        check(state == State.PLAYING, "Enter starts a new game");
+
+        changeState(State.BETWEEN_STAGES);
+        getActionMap().get("pressed ENTER").actionPerformed(null);
+        check(stageIndex == 1 && state == State.PLAYING, "next-stage menu continues");
+
+        stageIndex = STAGE_COUNT - 1;
+        changeState(State.WON);
+        getActionMap().get("pressed ENTER").actionPerformed(null);
+        check(stageIndex == 0 && state == State.PLAYING, "winning screen starts a fresh run");
     }
 
     private BufferedImage renderTestFrame(int width, int height) {
