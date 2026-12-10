@@ -16,6 +16,6 @@ final class Flyer extends Enemy {
 
     @Override protected void updatePosition(double playerX, double playerY) {
         flightTick++;
-        super.updatePosition(playerX, playerY);
+        patrol();
     }
 }

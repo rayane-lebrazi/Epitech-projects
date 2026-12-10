@@ -28,11 +28,11 @@ final class EnemySprites {
     }
 
     boolean draw(Graphics2D graphics, Enemy enemy, int left, int top) {
-        boolean useDemon = enemy.type == EnemyType.FLYER
-                || enemy.type == EnemyType.CHASER || enemy.type == EnemyType.ARMORED;
+        boolean useDemon = enemy.type() == EnemyType.FLYER
+                || enemy.type() == EnemyType.CHASER || enemy.type() == EnemyType.ARMORED;
         BufferedImage sheet = useDemon ? demon : monster;
         if (sheet == null) return false;
-        int frameDuration = enemy.type == EnemyType.DASHER || enemy.type == EnemyType.CHASER ? 5 : 8;
+        int frameDuration = enemy.type() == EnemyType.DASHER || enemy.type() == EnemyType.CHASER ? 5 : 8;
         int frame = enemy.animationTick() / frameDuration % FRAMES * CELL;
         // A tight crop removes the sheet padding while keeping the feet aligned.
         int cropLeft = useDemon ? 40 : 39;

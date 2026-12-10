@@ -1,7 +1,7 @@
 package com.regularluigi.entities;
 
 import com.regularluigi.managers.CollisionManager;
-import java.awt.Rectangle;
+import com.regularluigi.levels.Platform;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
 import static com.regularluigi.GameRules.*;
@@ -47,7 +47,7 @@ public final class Player {
     }
 
     public void move(int direction, boolean jumpRequested, boolean jumpHeld,
-            boolean diveHeld, int stageWidth, List<Rectangle> platforms) {
+            boolean diveHeld, int stageWidth, List<Platform> platforms) {
         if (invulnerableTicks > 0) invulnerableTicks--;
         if (jumpRequested && knockbackTicks == 0) {
             if (onGround) {

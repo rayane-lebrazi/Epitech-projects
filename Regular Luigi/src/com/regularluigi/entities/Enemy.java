@@ -3,9 +3,9 @@ package com.regularluigi.entities;
 import static com.regularluigi.GameRules.*;
 
 /** Base enemy with shared health, animation, and patrol movement. */
-public class Enemy {
-    final int left, right;
-    public final EnemyType type;
+public abstract class Enemy {
+    private final int left, right;
+    private final EnemyType type;
     private double x;
     private double speed;
     private int animationTick;
@@ -25,16 +25,18 @@ public class Enemy {
         switch (type) {
             case FLYER: return new Flyer(left, right);
             case CHASER: return new Chaser(left, right);
-            default: return new Enemy(left, right, type);
+            default: return new GroundEnemy(left, right, type);
         }
     }
+
+    public EnemyType type() { return type; }
 
     public double x() { return x; }
     public int hits() { return hits; }
     public int animationTick() { return animationTick; }
     public boolean facesRight() { return facingRight; }
 
-    public void stomp() { hits--; }
+    public void stomp() { hits = Math.max(0, hits - 1); }
 
     public double top() { return FLOOR - ENEMY_H; }
 
@@ -45,7 +47,9 @@ public class Enemy {
         updatePosition(playerX, playerY);
     }
 
-    protected void updatePosition(double playerX, double playerY) {
+    protected abstract void updatePosition(double playerX, double playerY);
+
+    protected final void patrol() {
         facingRight = speed > 0;
         x += speed;
         if (x <= left || x >= right) {
@@ -54,7 +58,7 @@ public class Enemy {
         }
     }
 
-    protected void pursue(double distance) {
+    protected final void pursue(double distance) {
         if (distance != 0) facingRight = distance > 0;
         x = Math.max(left, Math.min(right, x + Math.copySign(
                 Math.min(type.speed, Math.abs(distance)), distance)));

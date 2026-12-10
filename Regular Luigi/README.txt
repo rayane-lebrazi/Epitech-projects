@@ -19,7 +19,18 @@ Pink + restores a heart, up to three. Blue S blocks one hit.
 Purple ^ powers up your next three jumps. Hearts carry between stages.
 Retrying a stage restores all three hearts and resets that stage.
 
-Source code is in src/RegularLuigi.java.
+Source code starts at src/com/regularluigi/RegularLuigi.java.
+
+Java package layout:
+  screen: GameScreen, enemy sprites and pickup artwork
+  entities: Player, Enemy, Flyer, Chaser, Pickup and type enums
+  managers: platform collision and stage score
+  levels: stage definitions and geometry
+
+To compile the source in PowerShell with a JDK, from this folder:
+  $files = Get-ChildItem src -Recurse -Filter *.java | ForEach-Object FullName
+  javac -encoding UTF-8 -d build $files
+  java -cp "build;Regular Luigi.jar" com.regularluigi.RegularLuigi
 
 Pickup and HUD icons from Raven Fantasy Icons by Clockwork Raven Studios.
 https://clockworkraven.itch.io/raven-fantasy-icons
@@ -30,3 +41,20 @@ Tempest Canopy and Stormkeep introduce winged enemies that bob in the air
 and red chasers that pursue nearby grounded players within their territory.
 New power-ups in those stages: a boot briefly boosts run speed, and the green
 arrow grants three air jumps, limited to one extra jump per takeoff.
+
+Enemy walk sprites from Tiny RPG Character Asset Pack 02 by Zerie.
+https://zerie.itch.io/tiny-rpg-character-asset-pack-02
+The two walk sheets are in src/assets/tiny-rpg and inside the JAR.
+
+
+OOP in the game
+- Abstraction: Enemy defines a shared API and requires subclasses to implement updatePosition.
+- Inheritance: GroundEnemy, Flyer and Chaser extend Enemy and share its patrol and animation code.
+- Polymorphism: GameScreen calls move on an Enemy; the actual subclass chooses how it moves.
+- Encapsulation: Player and Enemy keep changing state private. Pickup prevents duplicate
+  collection. Stage exposes read-only lists, immutable platforms and a copy of the exit.
+
+Review copy: the runnable JAR provides the resources. The original game
+keeps its selected PNG sources and downloaded packs.
+
+F11 toggles fullscreen. Esc returns to windowed mode.

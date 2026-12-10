@@ -11,7 +11,7 @@ final class Chaser extends Enemy {
         if (Math.abs(distance) < 250 && playerY + PLAYER_H > FLOOR - 108) {
             pursue(distance);
         } else {
-            super.updatePosition(playerX, playerY);
+            patrol();
         }
     }
 }

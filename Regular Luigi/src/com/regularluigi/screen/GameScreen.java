@@ -2,6 +2,7 @@ package com.regularluigi.screen;
 
 import com.regularluigi.entities.*;
 import com.regularluigi.levels.Stage;
+import com.regularluigi.levels.Platform;
 import com.regularluigi.managers.Score;
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -119,7 +120,7 @@ public final class GameScreen extends JPanel {
         double previousFeet = player.feet();
         int direction = (right ? 1 : 0) - (left ? 1 : 0);
         player.move(direction, jumpRequested, !jumpKeys.isEmpty(), !downKeys.isEmpty(),
-                stage.width, stage.platforms);
+                stage.width(), stage.platforms());
         jumpRequested = false;
         if (player.feet() > FLOOR && player.verticalSpeed() >= 0) {
             player.fall();
@@ -127,7 +128,7 @@ public final class GameScreen extends JPanel {
             return;
         }
 
-        for (Enemy enemy : stage.enemies) {
+        for (Enemy enemy : stage.enemies()) {
             if (enemy.hits() == 0) continue;
             double previousTop = enemy.top();
             enemy.move(player.x(), player.y());
@@ -143,12 +144,12 @@ public final class GameScreen extends JPanel {
             }
         }
 
-        for (Pickup pickup : stage.pickups) {
-            if (!pickup.isCollected() && player.bounds().intersects(pickup.x - 12, pickup.y - 13, 24, 26)) {
+        for (Pickup pickup : stage.pickups()) {
+            if (!pickup.isCollected() && player.bounds().intersects(pickup.x() - 12, pickup.y() - 13, 24, 26)) {
                 collect(pickup);
             }
         }
-        if (exitReady() && player.bounds().intersects(stage.exit)) {
+        if (exitReady() && player.bounds().intersects(stage.exit())) {
             state = stageIndex == STAGE_COUNT - 1 ? State.WON : State.BETWEEN_STAGES;
         }
     }
@@ -164,9 +165,9 @@ public final class GameScreen extends JPanel {
     }
 
     private void collect(Pickup pickup) {
-        pickup.markCollected();
-        if (pickup.type == PickupType.GEM) score.addGem();
-        else player.apply(pickup.type);
+        if (!pickup.tryCollect()) return;
+        if (pickup.type() == PickupType.GEM) score.addGem();
+        else player.apply(pickup.type());
     }
 
     private boolean exitReady() {
@@ -174,13 +175,17 @@ public final class GameScreen extends JPanel {
     }
 
     private int cameraX() {
-        return (int) Math.max(0, Math.min(stage.width - WIDTH, player.x() - WIDTH * 0.36));
+        return (int) Math.max(0, Math.min(stage.width() - WIDTH, player.x() - WIDTH * 0.36));
     }
 
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         Graphics2D g = (Graphics2D) graphics.create();
-        g.scale(getWidth() / (double) WIDTH, getHeight() / (double) HEIGHT);
+        double scale = Math.min(getWidth() / (double) WIDTH, getHeight() / (double) HEIGHT);
+        g.setColor(Color.BLACK);
+        g.fillRect(0, 0, getWidth(), getHeight());
+        g.translate((getWidth() - WIDTH * scale) / 2, (getHeight() - HEIGHT * scale) / 2);
+        g.scale(scale, scale);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         drawLandscape(g);
         int cameraX = cameraX();
@@ -211,37 +216,37 @@ public final class GameScreen extends JPanel {
     }
 
     private void drawLevel(Graphics2D g, int cameraX) {
-        for (Rectangle p : stage.platforms) {
-            if (p.getMaxX() < cameraX || p.x > cameraX + WIDTH) continue;
+        for (Platform p : stage.platforms()) {
+            if (p.right() < cameraX || p.x() > cameraX + WIDTH) continue;
             g.setColor(new Color(0x252F45));
-            g.fillRoundRect(p.x, p.y, p.width, p.height, 10, 10);
+            g.fillRoundRect(p.x(), p.y(), p.width(), p.height(), 10, 10);
             g.setColor(new Color(0x68AD99));
-            g.fillRoundRect(p.x, p.y, p.width, 6, 6, 6);
+            g.fillRoundRect(p.x(), p.y(), p.width(), 6, 6, 6);
             g.setColor(new Color(0x3A485F));
-            for (int i = p.x + 12; i + 11 < p.getMaxX(); i += 31) {
-                g.fillRect(i, p.y + 10, 11, 2);
+            for (int i = p.x() + 12; i + 11 < p.right(); i += 31) {
+                g.fillRect(i, p.y() + 10, 11, 2);
             }
         }
-        Rectangle exit = stage.exit;
+        Rectangle exit = stage.exit();
         g.setColor(new Color(0x273349));
         g.fillRoundRect(exit.x, exit.y, exit.width, exit.height, 25, 25);
         g.setColor(new Color(exitReady() ? 0xA0F2C2 : 0x8996AC));
         g.setStroke(new BasicStroke(3));
         g.drawRoundRect(exit.x + 3, exit.y + 3, exit.width - 6, exit.height - 6, 20, 20);
         g.fillOval(exit.x + 34, exit.y + 37, 6, 6);
-        for (Pickup pickup : stage.pickups) {
-            if (!pickup.isCollected() && pickup.x >= cameraX - 15 && pickup.x <= cameraX + WIDTH + 15) {
+        for (Pickup pickup : stage.pickups()) {
+            if (!pickup.isCollected() && pickup.x() >= cameraX - 15 && pickup.x() <= cameraX + WIDTH + 15) {
                 drawPickup(g, pickup);
             }
         }
     }
 
     private void drawPickup(Graphics2D g, Pickup pickup) {
-        int px = pickup.x;
-        int py = pickup.y;
-        if (resourcePack.drawIcon(g, pickup.type, px - 16, py - 16, 32)) return;
-        g.setColor(pickup.type.color);
-        if (pickup.type == PickupType.GEM) {
+        int px = pickup.x();
+        int py = pickup.y();
+        if (resourcePack.drawIcon(g, pickup.type(), px - 16, py - 16, 32)) return;
+        g.setColor(pickup.type().color);
+        if (pickup.type() == PickupType.GEM) {
             int[] xs = {px, px + 11, px, px - 11};
             int[] ys = {py - 13, py, py + 13, py};
             g.fillPolygon(xs, ys, 4);
@@ -252,31 +257,31 @@ public final class GameScreen extends JPanel {
         g.fillRoundRect(px - 13, py - 13, 26, 26, 10, 10);
         g.setColor(new Color(0x252F45));
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
-        g.drawString(pickup.type.mark, px - 6, py + 6);
+        g.drawString(pickup.type().mark, px - 6, py + 6);
     }
 
     private void drawCharacters(Graphics2D g, int cameraX) {
-        for (Enemy enemy : stage.enemies) {
+        for (Enemy enemy : stage.enemies()) {
             if (enemy.hits() == 0 || enemy.x() + ENEMY_W < cameraX || enemy.x() > cameraX + WIDTH) continue;
             int enemyLeft = (int) enemy.x();
             int top = (int) enemy.top();
-            if (enemy.type == EnemyType.FLYER) {
+            if (enemy.type() == EnemyType.FLYER) {
                 g.setColor(new Color(0xAFE6F1));
                 int flap = (int) enemy.wingOffset();
                 g.fillOval(enemyLeft - 8, top + 10 + flap, 17, 10);
                 g.fillOval(enemyLeft + 28, top + 10 + flap, 17, 10);
             }
             if (!enemySprites.draw(g, enemy, enemyLeft, top)) {
-                g.setColor(enemy.type.color);
+                g.setColor(enemy.type().color);
                 g.fillRoundRect(enemyLeft, top, ENEMY_W, ENEMY_H, 13, 13);
                 g.setColor(new Color(0x422B45));
-                int eye = enemy.type == EnemyType.CHASER ? 14 : 8;
+                int eye = enemy.type() == EnemyType.CHASER ? 14 : 8;
                 g.fillOval(enemyLeft + eye, top + 10, 6, 7);
                 g.fillOval(enemyLeft + eye + 13, top + 10, 6, 7);
                 g.fillRoundRect(enemyLeft + 6, top + 25, 24, 5, 4, 4);
             }
-            if (enemy.type == EnemyType.DASHER || enemy.type == EnemyType.CHASER) {
-                g.setColor(enemy.type.color);
+            if (enemy.type() == EnemyType.DASHER || enemy.type() == EnemyType.CHASER) {
+                g.setColor(enemy.type().color);
                 int trailingEdge = enemy.facesRight() ? enemyLeft - 5 : enemyLeft + ENEMY_W;
                 g.fillRect(trailingEdge, top + 19, 5, 2);
             }
@@ -309,7 +314,7 @@ public final class GameScreen extends JPanel {
         g.drawString("Regular Luigi", 39, 45);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
         g.setColor(new Color(0xB7CBDD));
-        g.drawString("Stage " + (stageIndex + 1) + " / " + STAGE_COUNT + "    " + stage.name, 40, 67);
+        g.drawString("Stage " + (stageIndex + 1) + " / " + STAGE_COUNT + "    " + stage.name(), 40, 67);
         for (int i = 0; i < MAX_HEARTS; i++) {
             drawHeart(g, 287 + 30 * i, 37, i < player.hearts());
         }
@@ -325,7 +330,7 @@ public final class GameScreen extends JPanel {
         g.setColor(new Color(0x435271));
         g.fillRoundRect(287, 63, 635, 5, 5, 5);
         g.setColor(new Color(0x79DDC6));
-        g.fillRoundRect(287, 63, (int) (635 * player.x() / (stage.width - PLAYER_W)), 5, 5, 5);
+        g.fillRoundRect(287, 63, (int) (635 * player.x() / (stage.width() - PLAYER_W)), 5, 5, 5);
         if (player.x() < 120) {
             g.setColor(new Color(0xDDE7F1));
             g.drawString("Tap or hold Space / Up to jump  |  Down / S to dive  |  Collect all gems and stomp an enemy", 40, 107);
@@ -372,7 +377,7 @@ public final class GameScreen extends JPanel {
         BufferedImage enemyPreview = new BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB);
         Graphics2D enemyGraphics = enemyPreview.createGraphics();
         try {
-            check(game.enemySprites.draw(enemyGraphics, game.stage.enemies.get(0), 10, 30),
+            check(game.enemySprites.draw(enemyGraphics, game.stage.enemies().get(0), 10, 30),
                     "monster sheet decodes and renders");
             Enemy previewDemon = Enemy.create(0, 100, EnemyType.CHASER);
             previewDemon.move(0, FLOOR - PLAYER_H);
@@ -421,7 +426,7 @@ public final class GameScreen extends JPanel {
         game.tick();
         check(game.state == State.DEAD && game.player.hearts() == 0, "instant pit death");
         game.reset();
-        Enemy enemy = game.stage.enemies.get(0);
+        Enemy enemy = game.stage.enemies().get(0);
         game.player.place(enemy.x() - 11, game.player.y(), game.player.verticalSpeed());
         game.tick();
         double hitX = game.player.x();
@@ -440,19 +445,19 @@ public final class GameScreen extends JPanel {
         game.tick();
         check(game.player.springJumps() == 2 && game.player.verticalSpeed() < -15, "spring power-up");
         game.reset();
-        enemy = game.stage.enemies.get(0);
+        enemy = game.stage.enemies().get(0);
         game.player.place(enemy.x(), 385, 8);
         game.tick();
         check(enemy.hits() == 0 && game.player.verticalSpeed() < 0 && game.state == State.PLAYING, "stomp");
         int enemies = 0;
         for (int index = 0; index < STAGE_COUNT; index++) {
-            check(game.stageIndex == index && game.stage.width > WIDTH * 2, "stage order and length");
-            enemies += game.stage.enemies.size();
-            game.player.place(game.stage.exit.x, FLOOR - PLAYER_H, 0);
+            check(game.stageIndex == index && game.stage.width() > WIDTH * 2, "stage order and length");
+            enemies += game.stage.enemies().size();
+            game.player.place(game.stage.exit().x, FLOOR - PLAYER_H, 0);
             game.tick();
             check(game.state == State.PLAYING, "exit stays locked before the objectives");
-            for (Pickup pickup : game.stage.pickups) {
-                if (pickup.type == PickupType.GEM) game.collect(pickup);
+            for (Pickup pickup : game.stage.pickups()) {
+                if (pickup.type() == PickupType.GEM) game.collect(pickup);
             }
             game.score.recordDefeat();
             game.tick();
@@ -465,7 +470,7 @@ public final class GameScreen extends JPanel {
         check(game.state == State.WON && enemies == 31, "final exit and enemy count");
         game.stageIndex = 1;
         game.loadStage(2);
-        Enemy armored = game.stage.enemies.get(2);
+        Enemy armored = game.stage.enemies().get(2);
         for (int remaining = 1; remaining >= 0; remaining--) {
             game.player.place(armored.x(), 385, 8);
             game.tick();
@@ -473,14 +478,14 @@ public final class GameScreen extends JPanel {
         }
         game.stageIndex = 3;
         game.loadStage(MAX_HEARTS);
-        Enemy flyer = game.stage.enemies.get(1);
+        Enemy flyer = game.stage.enemies().get(1);
         double originalTop = flyer.top();
         flyer.move(0, 0);
         check(flyer.top() != originalTop && flyer.top() < FLOOR - ENEMY_H, "flying patrol");
         game.player.place(flyer.x(), flyer.top() - PLAYER_H - 2, 9);
         game.tick();
         check(flyer.hits() == 0, "airborne stomp");
-        Enemy chaser = game.stage.enemies.get(0);
+        Enemy chaser = game.stage.enemies().get(0);
         double originalX = chaser.x();
         chaser.move(originalX - 65, FLOOR - PLAYER_H);
         check(chaser.x() < originalX, "chaser reverses toward the player");
@@ -506,7 +511,7 @@ public final class GameScreen extends JPanel {
         game.restartStage();
         check(game.stageIndex == 0 && game.player.hearts() == MAX_HEARTS, "restart after win");
         game.loadStage(1);
-        game.player.place(game.stage.enemies.get(0).x(), game.player.y(), game.player.verticalSpeed());
+        game.player.place(game.stage.enemies().get(0).x(), game.player.y(), game.player.verticalSpeed());
         game.tick();
         check(game.player.hearts() == 0 && game.state == State.DEAD, "final hit");
         game.setSize(WIDTH, HEIGHT);

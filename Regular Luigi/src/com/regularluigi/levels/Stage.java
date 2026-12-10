@@ -1,34 +1,46 @@
 package com.regularluigi.levels;
 
 import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import com.regularluigi.entities.*;
 import static com.regularluigi.GameRules.*;
 
 /** Stage geometry and a factory for fresh level state. */
 public final class Stage {
-    public final String name;
+    private final String name;
+    private final int width;
+    private final Rectangle exit;
+    private final List<Platform> platforms = new ArrayList<>();
+    private final List<Pickup> pickups = new ArrayList<>();
+    private final List<Enemy> enemies = new ArrayList<>();
+    private final List<Platform> platformView = Collections.unmodifiableList(platforms);
+    private final List<Pickup> pickupView = Collections.unmodifiableList(pickups);
+    private final List<Enemy> enemyView = Collections.unmodifiableList(enemies);
     private int gemGoal;
 
+    public String name() { return name; }
+    public int width() { return width; }
     public int gemGoal() { return gemGoal; }
-    public final int width;
-    public final Rectangle exit;
-    public final java.util.List<Rectangle> platforms = new java.util.ArrayList<>();
-    public final java.util.List<Pickup> pickups = new java.util.ArrayList<>();
-    public final java.util.List<Enemy> enemies = new java.util.ArrayList<>();
+    public Rectangle exit() { return new Rectangle(exit); }
+    public List<Platform> platforms() { return platformView; }
+    public List<Pickup> pickups() { return pickupView; }
+    public List<Enemy> enemies() { return enemyView; }
 
-    Stage(String name, int width, int[][] ground, int[][] ledges) {
+    private Stage(String name, int width, int[][] ground, int[][] ledges) {
         this.name = name;
         this.width = width;
         exit = new Rectangle(width - 102, 385, 54, 70);
         for (int[] span : ground) {
-            platforms.add(new Rectangle(span[0], FLOOR, span[1] - span[0], HEIGHT - FLOOR));
+            platforms.add(new Platform(span[0], FLOOR, span[1] - span[0], HEIGHT - FLOOR));
         }
         for (int[] ledge : ledges) {
-            platforms.add(new Rectangle(ledge[0], ledge[1], ledge[2], 16));
+            platforms.add(new Platform(ledge[0], ledge[1], ledge[2], 16));
         }
     }
 
-    Stage add(PickupType type, int... coordinates) {
+    private Stage add(PickupType type, int... coordinates) {
         for (int i = 0; i < coordinates.length; i += 2) {
             pickups.add(new Pickup(coordinates[i], coordinates[i + 1], type));
             if (type == PickupType.GEM) gemGoal++;
@@ -36,7 +48,7 @@ public final class Stage {
         return this;
     }
 
-    Stage enemy(int left, int right, EnemyType type) {
+    private Stage enemy(int left, int right, EnemyType type) {
         enemies.add(Enemy.create(left, right, type));
         return this;
     }
