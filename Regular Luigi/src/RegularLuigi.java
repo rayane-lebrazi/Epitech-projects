@@ -78,6 +78,52 @@ public final class RegularLuigi extends JPanel {
         }
     }
 
+    /** Draws the eight walk frames from each of the two 100-pixel-cell sprite sheets. */
+    private static final class EnemySprites {
+        private static final int CELL = 100;
+        private static final int FRAMES = 8;
+        private final BufferedImage demon = load("demon-walk");
+        private final BufferedImage monster = load("monster-walk");
+
+        private static BufferedImage load(String name) {
+            try (InputStream input = RegularLuigi.class.getResourceAsStream(
+                    "/assets/tiny-rpg/" + name + ".png")) {
+                if (input == null) return null;
+                BufferedImage sheet = ImageIO.read(input);
+                if (sheet != null && sheet.getWidth() == CELL * FRAMES
+                        && sheet.getHeight() == CELL) return sheet;
+            } catch (IOException failure) {
+                System.err.println("Could not load enemy artwork: " + failure.getMessage());
+            }
+            return null;
+        }
+
+        boolean draw(Graphics2D graphics, Enemy enemy, int left, int top) {
+            boolean useDemon = enemy.type == EnemyType.FLYER
+                    || enemy.type == EnemyType.CHASER || enemy.type == EnemyType.ARMORED;
+            BufferedImage sheet = useDemon ? demon : monster;
+            if (sheet == null) return false;
+            int frameDuration = enemy.type == EnemyType.DASHER || enemy.type == EnemyType.CHASER ? 5 : 8;
+            int frame = enemy.animationTick / frameDuration % FRAMES * CELL;
+            // A tight crop removes the sheet padding while keeping the feet aligned.
+            int cropLeft = useDemon ? 40 : 39;
+            int cropTop = useDemon ? 36 : 39;
+            int drawWidth = ENEMY_W + 4;
+            int drawHeight = useDemon ? 38 : 33;
+            int x = left - 2;
+            int bottom = top + ENEMY_H;
+            Graphics2D pixels = (Graphics2D) graphics.create();
+            pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            int start = enemy.facingRight ? x : x + drawWidth;
+            int end = enemy.facingRight ? x + drawWidth : x;
+            pixels.drawImage(sheet, start, bottom - drawHeight, end, bottom,
+                    frame + cropLeft, cropTop, frame + cropLeft + 25, 60, null);
+            pixels.dispose();
+            return true;
+        }
+    }
+
     private enum EnemyType {
         PATROL(1.65, 1, 0xDA7180),
         DASHER(3.10, 1, 0xE7A064),
@@ -114,7 +160,8 @@ public final class RegularLuigi extends JPanel {
         final int left, right;
         final EnemyType type;
         double x, speed;
-        private int flightTick;
+        private int flightTick, animationTick;
+        private boolean facingRight = true;
         int hits;
 
         Enemy(int left, int right, EnemyType type) {
@@ -132,15 +179,18 @@ public final class RegularLuigi extends JPanel {
         }
 
         void move(double playerX, double playerY) {
+            animationTick = (animationTick + 1) % 320;
             if (type == EnemyType.FLYER) flightTick++;
             if (type == EnemyType.CHASER) {
                 double distance = playerX + PLAYER_W / 2.0 - (x + ENEMY_W / 2.0);
                 if (Math.abs(distance) < 250 && playerY + PLAYER_H > FLOOR - 108) {
+                    if (distance != 0) facingRight = distance > 0;
                     x = Math.max(left, Math.min(right, x + Math.copySign(
                             Math.min(type.speed, Math.abs(distance)), distance)));
                     return;
                 }
             }
+            facingRight = speed > 0;
             x += speed;
             if (x <= left || x >= right) {
                 x = Math.max(left, Math.min(right, x));
@@ -298,6 +348,7 @@ public final class RegularLuigi extends JPanel {
         repaint();
     });
     private final ResourcePack resourcePack = new ResourcePack();
+    private final EnemySprites enemySprites = new EnemySprites();
     private final Set<String> jumpKeys = new HashSet<>();
     private final Set<String> downKeys = new HashSet<>();
     private Stage stage;
@@ -626,13 +677,20 @@ public final class RegularLuigi extends JPanel {
                 g.fillOval(enemyLeft - 8, top + 10 + flap, 17, 10);
                 g.fillOval(enemyLeft + 28, top + 10 + flap, 17, 10);
             }
-            g.setColor(enemy.type.color);
-            g.fillRoundRect(enemyLeft, top, ENEMY_W, ENEMY_H, 13, 13);
-            g.setColor(new Color(0x422B45));
-            int eye = enemy.type == EnemyType.CHASER ? 14 : 8;
-            g.fillOval(enemyLeft + eye, top + 10, 6, 7);
-            g.fillOval(enemyLeft + eye + 13, top + 10, 6, 7);
-            g.fillRoundRect(enemyLeft + 6, top + 25, 24, 5, 4, 4);
+            if (!enemySprites.draw(g, enemy, enemyLeft, top)) {
+                g.setColor(enemy.type.color);
+                g.fillRoundRect(enemyLeft, top, ENEMY_W, ENEMY_H, 13, 13);
+                g.setColor(new Color(0x422B45));
+                int eye = enemy.type == EnemyType.CHASER ? 14 : 8;
+                g.fillOval(enemyLeft + eye, top + 10, 6, 7);
+                g.fillOval(enemyLeft + eye + 13, top + 10, 6, 7);
+                g.fillRoundRect(enemyLeft + 6, top + 25, 24, 5, 4, 4);
+            }
+            if (enemy.type == EnemyType.DASHER || enemy.type == EnemyType.CHASER) {
+                g.setColor(enemy.type.color);
+                int trailingEdge = enemy.facingRight ? enemyLeft - 5 : enemyLeft + ENEMY_W;
+                g.fillRect(trailingEdge, top + 19, 5, 2);
+            }
             if (enemy.hits > 1) {
                 g.setColor(new Color(0xEFE0FF));
                 g.fillRoundRect(enemyLeft + 5, top + 1, 26, 6, 5, 5);
@@ -722,6 +780,27 @@ public final class RegularLuigi extends JPanel {
     private static void verifyGame() {
         RegularLuigi game = new RegularLuigi();
         check(game.resourcePack.icons.size() == PickupType.values().length, "packaged icons decode");
+        BufferedImage enemyPreview = new BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D enemyGraphics = enemyPreview.createGraphics();
+        try {
+            check(game.enemySprites.draw(enemyGraphics, game.stage.enemies.get(0), 10, 30),
+                    "monster sheet decodes and renders");
+            Enemy previewDemon = new Enemy(0, 100, EnemyType.CHASER);
+            previewDemon.move(0, FLOOR - PLAYER_H);
+            check(!previewDemon.facingRight && game.enemySprites.draw(enemyGraphics, previewDemon, 55, 30),
+                    "demon sheet decodes and mirrors toward the player");
+            for (int left : new int[]{10, 55}) {
+                boolean visible = false;
+                for (int px = left; px < left + ENEMY_W; px++) {
+                    for (int py = 30; py < 60; py++) {
+                        visible |= (enemyPreview.getRGB(px, py) >>> 24) != 0;
+                    }
+                }
+                check(visible, "sprite crop contains visible pixels");
+            }
+        } finally {
+            enemyGraphics.dispose();
+        }
         double tapHeight = game.jumpHeight(1);
         double mediumHeight = game.jumpHeight(8);
         double fullHeight = game.jumpHeight(35);
