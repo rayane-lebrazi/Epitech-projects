@@ -121,8 +121,13 @@
     moveRubber(navLinks.get(activeKey), rubberReady);
   };
 
+  const aboutPages = new Set([
+    'about.html', 'car.html', 'football.html', 'basketball.html',
+    'writing.html', 'regular-luigi.html'
+  ]);
+  const isHomePage = currentFile === 'home.html' || currentFile === 'index.html';
   const updateActiveLink = () => {
-    let activeKey = currentFile === 'contact.html' ? 'contact' : ['about.html', 'regular-luigi.html'].includes(currentFile) ? 'about' : 'home';
+    let activeKey = currentFile === 'contact.html' ? 'contact' : aboutPages.has(currentFile) ? 'about' : 'home';
     if (currentFile === 'home.html' || currentFile === 'index.html') {
       const threshold = header.getBoundingClientRect().bottom + 140;
       const academics = document.getElementById('career');
@@ -160,16 +165,20 @@
     });
   }, { passive: true });
   window.addEventListener('hashchange', () => {
+    if (!isHomePage) {
+      updateActiveLink();
+      return;
+    }
     const key = location.hash === '#career' ? 'career' : location.hash === '#skills' ? 'skills' : null;
     if (key) paintActiveLink(key); else updateActiveLink();
   });
   nav.addEventListener('click', event => {
     const link = event.target.closest('a[data-nav-key]');
-    if (link) paintActiveLink(link.dataset.navKey);
+    if (link && link.dataset.navKey !== 'cv') paintActiveLink(link.dataset.navKey);
   });
   header.classList.toggle('has-scrolled', window.scrollY > 30);
-  if (location.hash === '#career') paintActiveLink('career');
-  else if (location.hash === '#skills') paintActiveLink('skills');
+  if (isHomePage && location.hash === '#career') paintActiveLink('career');
+  else if (isHomePage && location.hash === '#skills') paintActiveLink('skills');
   else updateActiveLink();
   const specularTargets = Array.from(document.querySelectorAll(
     'button:not(:disabled), .button, .activity-card, .contact-row, .site-header nav > a, .site-map-link'
