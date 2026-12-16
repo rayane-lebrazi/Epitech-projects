@@ -4240,3 +4240,37 @@ main section.scroll-reveal.is-revealed {
 .game-detail-preview img { max-width: min(100%, 380px); max-height: 340px; object-fit: contain; }
 .game-details h2 { margin-top: 1.5rem; }
 .game-details code { overflow-wrap: anywhere; }
+
+.game-showcase .game-preview:not(.game-detail-preview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 360px);
+    align-items: center;
+    gap: clamp(1.25rem, 3vw, 3rem);
+}
+.game-trailer {
+    margin: 0;
+    min-width: 0;
+}
+.game-trailer video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    background: #10152b;
+    border: 1px solid rgba(136, 155, 255, .4);
+    border-radius: 16px;
+}
+.game-trailer figcaption {
+    margin-top: .55rem;
+    color: var(--muted);
+    font-size: .85rem;
+}
+.game-detail-preview .game-trailer {
+    max-width: 640px;
+    margin: 0 auto;
+}
+@media (max-width: 720px) {
+    .game-showcase .game-preview:not(.game-detail-preview) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
