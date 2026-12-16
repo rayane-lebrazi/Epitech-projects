@@ -4223,3 +4223,20 @@ main section.scroll-reveal.is-revealed {
         transition: none
     }
 }
+
+.game-showcase h1, .game-showcase h2 {
+    color: var(--ink);
+}
+.game-preview {
+    margin: 1.5rem 0;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border: 1px solid rgba(136, 155, 255, .35);
+    border-radius: 24px;
+    background: linear-gradient(90deg, rgba(14, 23, 48, .96), rgba(29, 24, 64, .62)), url("./assets/projects/regular-luigi-backdrop.png") center / cover;
+    box-shadow: 0 12px 32px rgba(38, 42, 100, .25);
+}
+.game-preview p { max-width: 62ch; }
+.game-detail-preview { text-align: center; }
+.game-detail-preview img { max-width: min(100%, 380px); max-height: 340px; object-fit: contain; }
+.game-details h2 { margin-top: 1.5rem; }
+.game-details code { overflow-wrap: anywhere; }

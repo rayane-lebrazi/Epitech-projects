@@ -122,7 +122,7 @@
   };
 
   const updateActiveLink = () => {
-    let activeKey = currentFile === 'contact.html' ? 'contact' : currentFile === 'about.html' ? 'about' : 'home';
+    let activeKey = currentFile === 'contact.html' ? 'contact' : ['about.html', 'regular-luigi.html'].includes(currentFile) ? 'about' : 'home';
     if (currentFile === 'home.html' || currentFile === 'index.html') {
       const threshold = header.getBoundingClientRect().bottom + 140;
       const academics = document.getElementById('career');
